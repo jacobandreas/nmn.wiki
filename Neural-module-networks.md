@@ -14,15 +14,15 @@ The first of these tasks can be solved with standard structured prediction machi
 
 ## Neural module networks
 
-Intuitively, we're going to separately instantiate a mug detection network, a "left-of" detection network, and a classification network. When given a structure like `name(left-of(mug))`, we'll feed the input image into the mug detection network, take the output of that network and feed it as input to the left-of network, and so on. When we see `name(left-of(left-of(mug)))` we wind up with two identical copies of the left-of network, one feeding its output into the other.
+Intuitively, we're going to separately instantiate a mug detection network, a "left-of" detection network, and a classification network. When given a structure like `name(left-of(mug))`, we'll feed the input image into the mug detection network, take the output of that network and feed it as input to the left-of network, and so on. When we see `name(left-of(left-of(mug)))` we wind up with two identical copies of the left-of network, one feeding its output into the other. Call the whole composed thing a "neural module network".
 
 Formally, we'll assume a fixed list of functions, each with an input type and an output type. We can informally call these types "entities", "integers", "truth values" or whatever; in practice all messages between networks will be vectors. All we need to enforce is that if a query type-checks, every output-to-input connection between modules involves a vector of the correct size. In the running example, for instance, the left-of module has to produce an output the same size as its input for `left_of(left_of(...))` to be well-formed.
 
-Given a training set with a bunch of queries, their inputs, and their outputs, we can instantiate each observed configuration of models, tie parameters together across model instances, and train with backprop. With appropriate training data (and not-too-overfit modules), we expect to get correct answers out of novel queries---using a fully assembled neural network that was never used during training.
+Given a training set with a bunch of queries, their inputs, and their outputs, we can instantiate each observed configuration of modules, tie parameters together across model instances, and train with backprop. With appropriate training data (and not-too-overfit modules), we expect to get correct answers out of novel queries---using a fully assembled neural network that was never used during training.
 
 Other advantages: 
 
-* We can specify some layers by hand to guide the model toward useful semantics for the inter-module messages. If we expect "entity" messages to look like pixel masks over the input image, we can define intersection and union ("how many cats or dogs?") as elementwise min and max respectively. 
+* We can specify some layers by hand to guide the modules toward useful semantics for the inter-module messages. If we want "entity" messages to look like pixel masks over the input image, we can define intersection and union ("how many cats or dogs?") as elementwise min and max respectively. 
 
 * We can have tremendous variation in the kind of computation performed by each module. Low level layers (e.g. mapping from the input image to "entity" messages) are probably full object detection networks. Intermediate things like "next-to" might be small, fully-connected networks. For certain kinds of numerical operations (e.g. counting) we might even want to instantiate little LSTMs in place and run them until they decide they're done.
 
@@ -30,9 +30,9 @@ Other advantages:
 
 ## Related work
 
-As described, an NMN is a particular kind of recurrent network with (1) a tree-shaped recurrence structure, (2) an unusually heavy computation at each step, and (3) different computations at different steps. In this respect, NMNs are close relatives of recurrent CNNs [Pinheiro 14] and recursive neural networks [Socher variously].
+As described, an NMN is a particular kind of recurrent network with (1) a tree-shaped recurrence structure, (2) an unusually heavy computation at each step, and (3) different computations at different steps. In this respect, NMNs are close relatives of recurrent CNNs [Pinheiro 14] and recursive neural networks [Socher variously]. On the whole, this actually seems like a relatively small step from things that are going on in structured-RNN-land already---the main novelty is just using a different model to predict structures on the fly.
 
-Viewed another way, the whole NMN project is just a particularly ambitious parameter tying scheme across a large collection of networks, each trained on relatively few examples. (Though this view underplays the importance of being able to get sensible outputs from novel module configurations.)
+Viewed another way, the whole NMN project is just a particularly ambitious parameter tying scheme across a large collection of networks, each trained on relatively few examples. (This view underplays the importance of being able to get sensible outputs from novel module configurations.)
 
 ## Experiments
 
