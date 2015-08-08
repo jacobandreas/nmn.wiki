@@ -26,8 +26,24 @@ Other advantages:
 
 * We can have tremendous variation in the kind of computation performed by each module. Low level layers (e.g. mapping from the input image to "entity" messages) are probably full object detection networks. Intermediate things like "next-to" might be small, fully-connected networks. For certain kinds of numerical operations (e.g. counting) we might even want to instantiate little LSTMs in place.
 
+* We can individually pre-train some modules in isolation. This is especially exciting in a scenario like the following: generate both real and synthetic data and train a single NMN to handle both properly for some classification task. Now generate a bunch of synthetic data for a counting task, learn a counting module, and immediately generalize the ability to count to real images.
+
 ## Related work
 
 As described, an NMN is a particular kind of recurrent network with (1) a tree-shaped recurrence structure, (2) an unusually heavy computation at each step, and (3) different computations at different steps. In this respect, NMNs are close relatives of recurrent CNNs [Pinheiro 14] and recursive neural networks [Socher variously].
 
 Viewed another way, the whole NMN project is just a particularly ambitious parameter tying scheme across a large collection of networks, each trained on relatively few examples. (Though this view underplays the importance of being able to get sensible outputs from novel module configurations.)
+
+## Experiments
+
+TODO: fill in
+
+* Arithmetic
+
+* Synthetic shapes data
+
+## Future directions
+
+* Jointly learning the semantic parser and the network parameters. Various levels of sophistication here---fixed query structure but uncertainty about node labels; k-best list of parses with uncertainty over query choice; a full hypergraph of candidate queries with uncertainty at each node.
+
+* Real image experiments
