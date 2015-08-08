@@ -6,10 +6,28 @@ Work on question answering with neural nets has mostly focused on image-based QA
 
 While neural nets are essential for the vision tasks underlying QA, it seems likely that a little "NLP-style" would be valuable. Consider a world in which we must answer questions like "what is left of the mug?", "what is above the thing that is left of the mug?", "what is left of the thing that is above the thing that is left of the mug?" etc. Suppose it takes two layers in a neural network to compute a general spatial relationship like "left of" or "left of the thing that is above". Then in a feedforward architecture, either (1) some set of layers in the network must be capable of computing all generalized spatial relationships, or (2) the network may need to be arbitrarily deep, and each place the "left of" relation gets computed will have to be learned separately. The situation is potentially even worse in an RNN: with "what is left of the mug", the network doesn't even know where to start its glance until the last word in the sentence, and which point there is only a single timestep in which to immediately produce the answer.
 
-[Obviously I'm making strong assumptions about the structure of the computations performed by a question answering system, but I think these are consistent with the intuitions we have about how e.g. convnets and RNNs work. The RNN problem can be fixed somewhat we allow it to run for multiple time steps before answering, but there's still the problem of performing a heterogeneous set of vision tasks, which I haven't seen anyone do successfully with an RNN before.]
+[N.B. Obviously I'm making very strong assumptions about the structure of the computations performed by a question answering system, but I think these are consistent with the intuitions we have about how e.g. convnets and RNNs work. The RNN problem mentioned above can be fixed somewhat we allow the recurrence to run for multiple timesteps before answering, but there's still the problem of using a fully-connected sequence model to perform a heterogeneous set of vision tasks, which I haven't seen anyone do before.]
 
-What does an NLP-style approach to the visual question answering problem look like? Again we're going to predict a structured query representation---something like `above(left_of(mug))`---but unlike with databases, both the parsing and execution steps are hard. So we need one model that turns "what is above the things that's left of the mug" into `above(left_of(mug))`, and another model that evaluates `above(left_of(mug))` against an image.
+What does an NLP-style approach to the visual question answering problem look like? Again we're going to predict a structured query representation---something like `name(above(left_of(mug)))`---but unlike with databases, both the parsing and execution steps are hard. So we need one model that turns "what is above the thing that's left of the mug" into `name(above(left_of(mug)))`, and another model that evaluates `name(above(left_of(mug)))` against an image.
 
-The first of these tasks can be solved with standard structured prediction machinery. For the second, I propose to use the query as a blueprint for dynamically assembling a collection of neural "modules" into a network capable of answering the question.
+The first of these tasks can be solved with standard structured prediction machinery. For the second, I propose to use the query as a blueprint for dynamically assembling a collection of neural "modules" into a network that maps from images to answers.
 
 ## Neural module networks
+
+Intuitively, we're going to separately instantiate a mug detection network, a "left-of" detection network, and a classification network. When given a structure like `name(left-of(mug))`, we'll feed the input image into the mug detection network, take the output of that network and feed it as input to the left-of network, and so on. When we see `name(left-of(left-of(mug)))` we wind up with two identical copies of the left-of network, one feeding its output into the other.
+
+Formally, we'll assume a fixed list of functions, each with an input type and an output type. We can informally call these types "entities", "integers", "truth values" or whatever; in practice all messages between networks will be vectors. All we need to enforce is that if a query type-checks, every output-to-input connection between modules involves a vector of the correct size. In the running example, for instance, the left-of module has to produce an output the same size as its input for `left_of(left_of(...))` to be well-formed.
+
+Given a training set with a bunch of queries, their inputs, and their outputs, we can instantiate each observed configuration of models, tie parameters together across model instances, and train with backprop. With appropriate training data (and not-too-overfit modules), we expect to get correct answers out of novel queries---using a fully assembled neural network that was never used during training.
+
+Other advantages: 
+
+* We can specify some layers by hand to guide the model toward useful semantics for the inter-module messages. If we expect "entity" messages to look like pixel masks over the input image, we can define intersection and union ("how many cats or dogs?") as elementwise min and max respectively. 
+
+* We can have tremendous variation in the kind of computation performed by each module. Low level layers (e.g. mapping from the input image to "entity" messages) are probably full object detection networks. Intermediate things like "next-to" might be small, fully-connected networks. For certain kinds of numerical operations (e.g. counting) we might even want to instantiate little LSTMs in place.
+
+## Related work
+
+As described, an NMN is a particular kind of recurrent network with (1) a tree-shaped recurrence structure, (2) an unusually heavy computation at each step, and (3) different computations at different steps. In this respect, NMNs are close relatives of recurrent CNNs [Pinheiro 14] and recursive neural networks [Socher variously].
+
+Viewed another way, the whole NMN project is just a particularly ambitious parameter tying scheme across a large collection of networks, each trained on relatively few examples. (Though this view underplays the importance of being able to get sensible outputs from novel module configurations.)
