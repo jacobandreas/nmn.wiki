@@ -1,0 +1,15 @@
+## Background
+
+In traditional NLP approaches, question answering is generally formulated as a two-step process: first, we map from language to some kind of structured representation of meaning ($\lambda$ calculus, SQL, ...); second, we execute that representation against a knowledge base to obtain our answer. In general step 1 is hard (requiring machine learning) and step 2 is trivial (requiring someone else's database engine).
+
+Work on question answering with neural nets has mostly focused on image-based QA. (There's some work on answering non-compositional factoid questions about databases, but it doesn't seem to be competitive with classical approaches.) Unsurprisingly, most neural QA so far has a lot less structure than "NLP-style" QA---we have some kind of recurrent sequence model slurp up an embedded representation of the image and question text, then immediately start decoding an answer.
+
+While neural nets are essential for the vision tasks underlying QA, it seems likely that a little "NLP-style" would be valuable. Consider a world in which we must answer questions like "what is left of the mug?", "what is above the thing that is left of the mug?", "what is left of the thing that is above the thing that is left of the mug?" etc. Suppose it takes two layers in a neural network to compute a general spatial relationship like "left of" or "left of the thing that is above". Then in a feedforward architecture, either (1) some set of layers in the network must be capable of computing all generalized spatial relationships, or (2) the network may need to be arbitrarily deep, and each place the "left of" relation gets computed will have to be learned separately. The situation is potentially even worse in an RNN: with "what is left of the mug", the network doesn't even know where to start its glance until the last word in the sentence, and which point there is only a single timestep in which to immediately produce the answer.
+
+[Obviously I'm making strong assumptions about the structure of the computations performed by a question answering system, but I think these are consistent with the intuitions we have about how e.g. convnets and RNNs work. The RNN problem can be fixed somewhat we allow it to run for multiple time steps before answering, but there's still the problem of performing a heterogeneous set of vision tasks, which I haven't seen anyone do successfully with an RNN before.]
+
+What does an NLP-style approach to the visual question answering problem look like? Again we're going to predict a structured query representation---something like `above(left_of(mug))`---but unlike with databases, both the parsing and execution steps are hard. So we need one model that turns "what is above the things that's left of the mug" into `above(left_of(mug))`, and another model that evaluates `above(left_of(mug))` against an image.
+
+The first of these tasks can be solved with standard structured prediction machinery. For the second, I propose to use the query as a blueprint for dynamically assembling a collection of neural "modules" into a network capable of answering the question.
+
+## Neural module networks
