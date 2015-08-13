@@ -22,7 +22,7 @@ Given a training set with a bunch of queries, their inputs, and their outputs, w
 
 Other advantages: 
 
-* We can specify some layers by hand to guide the modules toward useful semantics for the inter-module messages. If we want "entity" messages to look like pixel masks over the input image, we can define intersection and union ("how many cats or dogs?") as elementwise min and max respectively. 
+* We can specify some layers by hand to guide the modules toward useful semantics for the inter-module messages. If we want "entity" messages to look like pixel masks over the input image, it might help to define intersection and union ("how many cats or dogs?") as elementwise min and max respectively. 
 
 * We can have tremendous variation in the kind of computation performed by each module. Low level layers (e.g. mapping from the input image to "entity" messages) are probably full object detection networks. Intermediate things like "next-to" might be small, fully-connected networks. For certain kinds of numerical operations (e.g. counting) we might even want to instantiate little LSTMs in place and run them until they decide they're done.
 
@@ -34,16 +34,18 @@ As described, an NMN is a particular kind of recurrent network with (1) a tree-s
 
 Viewed another way, the whole NMN project is just a particularly ambitious parameter tying scheme across a large collection of networks, each trained on relatively few examples. (This view underplays the importance of being able to get sensible outputs from novel module configurations.)
 
+## Complications
+
+If we're building these queries from natural language expressions, we expect that some of the node labels will be quite sparse. (How many times do I expect to see the word "alpaca" in the dataset?) Thus we probably don't want to instantiate a totally different network for each predicate. Instead, we'll have some discrete set of networks (based on clustering? syntactic type? just one?) parameterized by a dense representation of the actual predicate. Right now I'm imagining that each predicate will be used to predict weights for a shared set of filters.
+
 ## Experiments
 
-TODO: fill in
+* Arithmetic: done (& better than LSTM baseline)
 
-* Arithmetic
+* Synthetic shapes data: done
 
-* Synthetic shapes data
+* Real images (VQA): TODO
 
 ## Future directions
 
 * Jointly learning the semantic parser and the network parameters. Various levels of sophistication here---fixed query structure but uncertainty about node labels; k-best list of parses with uncertainty over query choice; a full hypergraph of candidate queries with uncertainty at each node.
-
-* Real image experiments
